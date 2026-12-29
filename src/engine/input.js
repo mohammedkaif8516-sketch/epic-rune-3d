@@ -119,7 +119,11 @@ export class InputController {
       this.groundPlane.constant = 0;
       this.raycaster.setFromCamera(this.mouseNdc, this.camera);
       const clickHit = this.raycaster.ray.intersectPlane(this.groundPlane, this._aimHit);
-      if (clickHit && this.onWorldClick(clickHit.clone())) return;
+  //    if (clickHit && this.onWorldClick(clickHit.clone())) return;
+      if (clickHit && this.onWorldClick(clickHit.clone())) {
+        e.preventDefault();
+        return;
+      }
       if (e.pointerType === 'mouse') this.mouseDown = true;
     });
 
