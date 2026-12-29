@@ -1146,7 +1146,8 @@ body.possessing-ending #possess-progress-fill {
   .aura-tag,
   .momentum-tag { font-size: 8.5px !important; white-space: nowrap; }
 
-  #ability-bar { gap: 5px !important; }
+ 
+  #ability-bar { gap: 5px !important; margin-right: 76px !important; }
   .ability-btn {
     width: 44px !important;
     height: 44px !important;
