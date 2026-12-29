@@ -231,6 +231,9 @@ export class Game {
       onTutorialDone: () => {
         this.saveData.tutorialDone = true;
         writeSave(this.saveData);
+        if (this.waitingForWave && this.waveIndex === 0 && this.enemies.length === 0) {
+          this._startWave(0);
+        }
       },
       onCloseTowerPanel: () => this._selectPad(null),
       onBuildTower: (pad, key) => this._buildTower(pad, key),
