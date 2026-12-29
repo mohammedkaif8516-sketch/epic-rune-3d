@@ -1,3 +1,5 @@
 extract.mjs
 part*
 patch*
+dist/
+node_modules/

@@ -199,6 +199,43 @@ export function buildDioramaWorld(scene, mats) {
   roadMesh.receiveShadow = true;
   worldGroup.add(roadMesh);
 
+  /* PHASE4_APPLIED */
+  // North & South split lane ribbons
+  ['north', 'south'].forEach((laneKey) => {
+    const pts = LANES[laneKey];
+    if (!pts) return;
+    const c = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(p.x, getTerrainHeight(p.x, p.z) + 0.1, p.z)));
+    const samples = 48;
+    const w = 3.2;
+    const pos = [];
+    const uvs = [];
+    const idx = [];
+    for (let i = 0; i <= samples; i++) {
+      const u = i / samples;
+      const pt = c.getPoint(u);
+      const t = c.getTangent(u).normalize();
+      const n = new THREE.Vector3(-t.z, 0, t.x).normalize();
+      const l = pt.clone().addScaledVector(n, w * 0.5);
+      const r = pt.clone().addScaledVector(n, -w * 0.5);
+      l.y = getTerrainHeight(l.x, l.z) + 0.09;
+      r.y = getTerrainHeight(r.x, r.z) + 0.09;
+      pos.push(l.x, l.y, l.z, r.x, r.y, r.z);
+      uvs.push(u * 10, 0, u * 10, 1);
+      if (i < samples) {
+        const a = i * 2;
+        idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    const m = new THREE.Mesh(g, mats.road);
+    m.receiveShadow = true;
+    worldGroup.add(m);
+  });
+
   // 5. Destructible Stone Bridge (over river at x=4, z=0)
   const bridgeGroup = new THREE.Group();
   bridgeGroup.position.set(WORLD_CONFIG.bridgeCenter.x, 0, WORLD_CONFIG.bridgeCenter.z);
@@ -269,6 +306,27 @@ export function buildDioramaWorld(scene, mats) {
     const flame = addPart(villageGroup, new THREE.OctahedronGeometry(0.36, 0), mats.torchGlow, [12.9, 4.2, bz]);
     animated.torches.push(flame);
   });
+
+  // Village Lv 2-5 Visible Upgrade Tiers
+  const villageTiers = [];
+  for (let lv = 2; lv <= 5; lv++) {
+    const tg = new THREE.Group();
+    tg.visible = false;
+    if (lv === 2) {
+      addPart(tg, new THREE.BoxGeometry(2.6, 7.2, 2.6), mats.stone, [10.5, 3.6, -11.5]);
+      addPart(tg, new THREE.ConeGeometry(2.2, 2.4, 4), mats.slateRoof, [10.5, 8.4, -11.5], [0, Math.PI / 4, 0]);
+    } else if (lv === 3) {
+      addPart(tg, new THREE.BoxGeometry(2.6, 7.2, 2.6), mats.stone, [10.5, 3.6, 11.5]);
+      addPart(tg, new THREE.ConeGeometry(2.2, 2.4, 4), mats.slateRoof, [10.5, 8.4, 11.5], [0, Math.PI / 4, 0]);
+    } else if (lv === 4) {
+      addPart(tg, new THREE.CylinderGeometry(2.6, 3.2, 4.2, 8), mats.stone, [0, 8.2, 0]);
+      addPart(tg, new THREE.ConeGeometry(3.2, 3.4, 8), mats.goldTrim, [0, 11.9, 0]);
+    } else if (lv === 5) {
+      addPart(tg, new THREE.OctahedronGeometry(1.1, 0), mats.glowMat('#ffe47a', 2.4), [0, 14.5, 0]);
+    }
+    villageGroup.add(tg);
+    villageTiers.push(tg);
+  }
 
   // Warm Village Point Light
   const villageLight = new THREE.PointLight('#ffb75e', 18, 36, 1.6);
@@ -414,6 +472,11 @@ export function buildDioramaWorld(scene, mats) {
         if (c.userData.baseY !== undefined) {
           c.position.y = c.userData.baseY + Math.sin(time * 2.2 + idx) * 0.45;
         }
+      });
+    },
+    setVillageLevel(lv) {
+      villageTiers.forEach((tg, idx) => {
+        tg.visible = idx + 2 <= lv;
       });
     },
     applyGraphicsPreset(preset) {

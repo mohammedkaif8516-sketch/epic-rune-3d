@@ -12,6 +12,19 @@ export class InputController {
     this.camera = camera;
     this.onAbility = callbacks.onAbility || (() => {});
     this.onZoomDelta = callbacks.onZoomDelta || (() => {});
+    /* PHASE2_APPLIED */
+    this.onOrder = callbacks.onOrder || (() => {});
+    this.onSelectHeroIndex = callbacks.onSelectHeroIndex || (() => {});
+    /* POSSESSION_APPLIED */
+    this.onCommandClick = callbacks.onCommandClick || (() => {});
+    this.onEndPossession = callbacks.onEndPossession || (() => {});
+    /* PHASE4_APPLIED */
+    /* TUTORIAL_BOLT_PLACEMENT_APPLIED */
+    this.onWorldClick = callbacks.onWorldClick || (() => false);
+    this.onPlacementMove = callbacks.onPlacementMove || (() => {});
+    this.onCancelPlacement = callbacks.onCancelPlacement || (() => {});
+    this.placementMode = false;
+    this.commandMode = false;
 
     this.enabled = true;
     this.keys = new Set();
@@ -51,6 +64,18 @@ export class InputController {
       if (code === 'Digit2') this.onAbility('fireBurst');
       if (code === 'Digit3') this.onAbility('frostWall');
       if (code === 'Digit4') this.onAbility('dragonstorm');
+      if (code === 'KeyQ') this.onOrder('hold');
+      if (code === 'KeyE') this.onOrder('follow');
+      if (code === 'KeyR') this.onOrder('attack');
+      if (code === 'Escape') { this.onCancelPlacement(); this.onSelectHeroIndex(-1); }
+      if (code === 'Tab') { e.preventDefault(); this.onEndPossession(); }
+      if (code.startsWith('F') && code.length <= 3) {
+        const fNum = parseInt(code.slice(1), 10);
+        if (fNum >= 1 && fNum <= 12) {
+          e.preventDefault();
+          this.onSelectHeroIndex(fNum - 1);
+        }
+      }
     });
 
     window.addEventListener('keyup', (e) => {
@@ -63,11 +88,39 @@ export class InputController {
       const rect = this.canvas.getBoundingClientRect();
       this.mouseNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
       this.mouseNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      if (this.placementMode) {
+        this.groundPlane.constant = 0;
+        this.raycaster.setFromCamera(this.mouseNdc, this.camera);
+        const hoverHit = this.raycaster.ray.intersectPlane(this.groundPlane, this._aimHit);
+        if (hoverHit) this.onPlacementMove(hoverHit.clone());
+      }
     });
 
     this.canvas.addEventListener('pointerdown', (e) => {
-      if (!this.enabled || e.pointerType !== 'mouse' || e.button !== 0) return;
-      this.mouseDown = true;
+      if (!this.enabled) return;
+      if (this.commandMode) {
+        const rect = this.canvas.getBoundingClientRect();
+        this.mouseNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        this.mouseNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        this.groundPlane.constant = 0;
+        this.raycaster.setFromCamera(this.mouseNdc, this.camera);
+        const hit = this.raycaster.ray.intersectPlane(this.groundPlane, this._aimHit);
+        if (hit) this.onCommandClick(hit.clone());
+        return;
+      }
+      if (e.pointerType === 'mouse' && e.button === 2 && this.placementMode) {
+        this.onCancelPlacement();
+        return;
+      }
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      const rect = this.canvas.getBoundingClientRect();
+      this.mouseNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      this.mouseNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      this.groundPlane.constant = 0;
+      this.raycaster.setFromCamera(this.mouseNdc, this.camera);
+      const clickHit = this.raycaster.ray.intersectPlane(this.groundPlane, this._aimHit);
+      if (clickHit && this.onWorldClick(clickHit.clone())) return;
+      if (e.pointerType === 'mouse') this.mouseDown = true;
     });
 
     window.addEventListener('pointerup', (e) => {

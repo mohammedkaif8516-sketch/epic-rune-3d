@@ -15,8 +15,29 @@ export const MAX_HEROES = 4;
 export const MAX_TOWERS = 6;
 
 // Hard safety clamps so any user-edited value in the valid range works seamlessly.
+/* TUTORIAL_BOLT_PLACEMENT_APPLIED */
+// Maximum copies of the SAME hero type allowed on the field at once (H).
+// Example: MAX_SAME_HERO = 3 allows up to 3 Archmages (still capped by MAX_HEROES).
+export const MAX_SAME_HERO = 3;
+
+export function getMaxSameHero() {
+  return Math.max(1, Math.min(16, Math.floor(Number(MAX_SAME_HERO) || 1)));
+}
+
 export function getMaxHeroes() {
   return Math.max(0, Math.min(16, Math.floor(Number(MAX_HEROES) || 0)));
+}
+
+/* POSSESSION_APPLIED */
+// Duration (Z seconds) that MainWizard can possess and directly control another hero.
+// Edit this value freely (e.g., 8, 15, 30, 60).
+export const POSSESSION_DURATION = 15;
+
+// Time in seconds for MainWizard's soul to slowly leave his body and glide into the target hero.
+export const POSSESSION_SOUL_TRAVEL_TIME = 1.35;
+
+export function getPossessionDuration() {
+  return Math.max(2, Number(POSSESSION_DURATION) || 15);
 }
 
 export function getMaxTowers() {

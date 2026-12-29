@@ -14,7 +14,10 @@ export class VfxManager {
     this.particles = [];
     this.zones = [];
     this.floatingNums = [];
+    /* PHASE6_APPLIED */
     this.particleScale = 1.0;
+    this.maxParticles = 140;
+    this.maxFloatingNums = 24;
 
     this._projGeo = new THREE.OctahedronGeometry(0.28, 0);
     this._partGeo = new THREE.BoxGeometry(0.22, 0.22, 0.22);
@@ -44,7 +47,9 @@ export class VfxManager {
   }
 
   spawnBurst(pos, color, count = 10, speed = 6, life = 0.45) {
-    const actualCount = Math.max(2, Math.round(count * this.particleScale));
+    const budget = Math.max(0, Math.round(this.maxParticles * this.particleScale) - this.particles.length);
+    if (budget <= 0) return;
+    const actualCount = Math.min(budget, Math.max(2, Math.round(count * this.particleScale)));
     for (let i = 0; i < actualCount; i++) {
       const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 1 });
       const mesh = new THREE.Mesh(this._partGeo, mat);
@@ -56,6 +61,83 @@ export class VfxManager {
       this.scene.add(mesh);
       this.particles.push({ mesh, vel, life, maxLife: life });
     }
+  }
+
+  /* THRILL_PACK_APPLIED */
+  /* THRILL_POLISH_APPLIED */
+  spawnTelegraph(pos, radius, duration = 1.5, color = '#ff2a44') {
+    const group = new THREE.Group();
+    group.position.set(pos.x, pos.y + 0.16, pos.z);
+    const outer = new THREE.Mesh(
+      new THREE.RingGeometry(radius - 0.42, radius, 36),
+      new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, transparent: true, opacity: 0.95 })
+    );
+    outer.rotation.x = -Math.PI / 2;
+    const runeRing = new THREE.Mesh(
+      new THREE.RingGeometry(radius * 0.62, radius * 0.69, 8),
+      new THREE.MeshBasicMaterial({ color: '#ffd0d6', side: THREE.DoubleSide, transparent: true, opacity: 0.65 })
+    );
+    runeRing.rotation.x = -Math.PI / 2;
+    runeRing.position.y = 0.02;
+    const fill = new THREE.Mesh(
+      new THREE.CircleGeometry(radius, 36),
+      new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, transparent: true, opacity: 0.28 })
+    );
+    fill.rotation.x = -Math.PI / 2;
+    fill.scale.setScalar(0.05);
+    group.add(outer, runeRing, fill);
+    this.scene.add(group);
+    this.zones.push({ kind: 'telegraph', mesh: group, fill, outer, runeRing, life: duration, maxLife: duration });
+  }
+
+  spawnPillar(pos, color = '#ffe47a', height = 10, duration = 0.55) {
+    const geo = new THREE.CylinderGeometry(0.45, 1.35, height, 10, 1, true);
+    const mat = new THREE.MeshBasicMaterial({
+      color,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.72
+    });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.set(pos.x, pos.y + height * 0.5, pos.z);
+    this.scene.add(mesh);
+    this.zones.push({ kind: 'pillar', mesh, life: duration, maxLife: duration });
+  }
+
+  /* TUTORIAL_BOLT_PLACEMENT_APPLIED */
+  spawnLightningArc(fromPos, toPos, color = '#9cd8ff', duration = 0.36) {
+    const group = new THREE.Group();
+    const segments = 7;
+    const pts = [];
+    for (let i = 0; i <= segments; i++) {
+      const t = i / segments;
+      const p = new THREE.Vector3().lerpVectors(fromPos, toPos, t);
+      if (i > 0 && i < segments) {
+        const jitter = 0.75 * Math.sin(t * Math.PI);
+        p.x += (Math.random() - 0.5) * jitter * 2;
+        p.y += (Math.random() - 0.35) * jitter * 1.4;
+        p.z += (Math.random() - 0.5) * jitter * 2;
+      }
+      pts.push(p);
+    }
+
+    // Bright core bolt + wider glowing outer arc
+    const coreMat = new THREE.LineBasicMaterial({ color: '#ffffff', transparent: true, opacity: 1.0 });
+    const glowMat = new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.92 });
+    const coreLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), coreMat);
+    const offsetPts = pts.map((p) => p.clone().add(new THREE.Vector3(0, 0.12, 0)));
+    const glowLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints(offsetPts), glowMat);
+
+    // Impact spark node at destination
+    const spark = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.42, 0),
+      new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.95 })
+    );
+    spark.position.copy(toPos);
+
+    group.add(coreLine, glowLine, spark);
+    this.scene.add(group);
+    this.zones.push({ kind: 'lightning', mesh: group, coreMat, glowMat, spark, life: duration, maxLife: duration });
   }
 
   spawnRingWave(pos, radius, color, duration = 0.4) {
@@ -156,6 +238,10 @@ export class VfxManager {
   }
 
   spawnDamageNumber(worldPos, text, color = '#ffe58a') {
+    if (this.floatingNums.length >= this.maxFloatingNums) {
+      const oldest = this.floatingNums.shift();
+      if (oldest) oldest.el.remove();
+    }
     const el = document.createElement('div');
     el.className = 'dmg-num';
     el.textContent = text;
@@ -219,7 +305,24 @@ export class VfxManager {
       const z = this.zones[i];
       z.life -= dt;
 
-      if (z.kind === 'ring') {
+      if (z.kind === 'lightning') {
+        const k = Math.max(0, z.life / z.maxLife);
+        z.coreMat.opacity = k;
+        z.glowMat.opacity = k * 0.92;
+        z.spark.scale.setScalar(0.4 + k * 1.1);
+        z.spark.material.opacity = k;
+      } else if (z.kind === 'telegraph') {
+        const k = 1 - Math.max(0, z.life / z.maxLife);
+        z.fill.scale.setScalar(0.05 + k * 0.95);
+        z.fill.material.opacity = 0.2 + k * 0.42;
+        if (z.runeRing) z.runeRing.rotation.z += dt * (2.2 + k * 5.0);
+        if (z.outer) z.outer.material.opacity = 0.65 + Math.sin(k * Math.PI * 10) * 0.3;
+      } else if (z.kind === 'pillar') {
+        const k = Math.max(0, z.life / z.maxLife);
+        z.mesh.rotation.y += dt * 5.5;
+        z.mesh.scale.set(1 + (1 - k) * 0.85, 1, 1 + (1 - k) * 0.85);
+        z.mesh.material.opacity = k * 0.75;
+      } else if (z.kind === 'ring') {
         const k = 1 - Math.max(0, z.life / z.maxLife);
         z.mesh.scale.setScalar(1 + k * z.maxRadius);
         z.mesh.material.opacity = (1 - k) * 0.85;

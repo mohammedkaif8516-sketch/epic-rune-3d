@@ -43,7 +43,12 @@ export class MainWizard {
     this.respawnTimer = 0;
     this.speedBoostTimer = 0;
     this.wandCooldown = 0;
+    /* THRILL_PACK_APPLIED */
     this.onHighGround = false;
+    this.momentumHits = 0;
+    this.momentumTier = 0;
+    this.rescueTarget = null;
+    this.rescueProgress = 0;
 
     this.cooldowns = {
       blink: 0,
@@ -134,6 +139,9 @@ export class MainWizard {
   takeDamage(amount, vfx) {
     if (this.dead) return;
     this.hp = Math.max(0, this.hp - amount);
+    // Getting hit resets Arcane Momentum
+    this.momentumHits = 0;
+    this.momentumTier = 0;
     this.rig.hurtTimer = 0.18;
     vfx.spawnDamageNumber(this.position, `-${Math.round(amount)}`, '#ff7b89');
 
@@ -198,8 +206,28 @@ export class MainWizard {
       this.facingAngle = Math.atan2(move.x, move.z);
     }
 
+    /* THRILL_POLISH_APPLIED */
     this.rig.root.position.copy(this.position);
     this.rig.root.rotation.y = this.facingAngle;
+    // Arcane Momentum visual flair: faster orb spin, brighter aura & trailing golden sparks
+    if (this.rig.parts.floatingOrb && this.momentumTier > 0) {
+      this.rig.parts.floatingOrb.rotation.y += dt * (2.5 * this.momentumTier);
+      this.rig.parts.floatingOrb.scale.setScalar(1 + this.momentumTier * 0.14);
+    } else if (this.rig.parts.floatingOrb) {
+      this.rig.parts.floatingOrb.scale.setScalar(1);
+    }
+    if (this.rig.parts.auraRing) {
+      this.rig.parts.auraRing.material.opacity = 0.38 + this.momentumTier * 0.16;
+    }
+    if (this.momentumTier >= 2 && Math.random() < dt * (this.momentumTier * 4.5)) {
+      vfx.spawnBurst(
+        this.position.clone().add(new THREE.Vector3(0, 1.5, 0)),
+        this.momentumTier >= 3 ? '#fff0a8' : '#ff9c42',
+        2,
+        2.8,
+        0.28
+      );
+    }
 
     // Basic Wand Bolt
     if (input.isFiring() && this.wandCooldown <= 0) {
@@ -210,7 +238,8 @@ export class MainWizard {
   }
 
   _fireWandBolt(enemies, vfx, gameApi) {
-    this.wandCooldown = 1 / this.wandFireRate;
+    const momentumMult = 1 + this.momentumTier * 0.14;
+    this.wandCooldown = 1 / (this.wandFireRate * momentumMult);
     this.rig.attackTimer = 0.24;
 
     const dir = new THREE.Vector3(Math.sin(this.facingAngle), 0, Math.cos(this.facingAngle));
@@ -241,7 +270,9 @@ export class MainWizard {
       damage: this.wandDamage,
       color: '#78c6ff',
       onHitEnemy: (enemy, dmg) => {
-        gameApi.damageEnemy(enemy, dmg, '#8cd6ff');
+        this.momentumHits += 1;
+        this.momentumTier = Math.min(3, Math.floor(this.momentumHits / 5));
+        gameApi.damageEnemy(enemy, dmg, '#8cd6ff', 'arcane');
         this.addUltCharge(7);
       }
     });
@@ -281,7 +312,7 @@ export class MainWizard {
       for (const e of enemies) {
         if (e.dead) continue;
         if (e.position.distanceTo(this.position) <= radius) {
-          gameApi.damageEnemy(e, dmg, '#ff9438');
+          gameApi.damageEnemy(e, dmg, '#ff9438', 'fire');
           e.applyBurn(cfg.fireBurst.burnDps, cfg.fireBurst.burnDuration);
           this.addUltCharge(5);
         }

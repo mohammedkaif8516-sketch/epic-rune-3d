@@ -41,7 +41,18 @@ export function buildGoblinModel(mats) {
   addPart(head, new THREE.ConeGeometry(0.11, 0.44, 5), skinGreen, [0.36, 0.1, -0.02], [0, 0, -1.25]);
   addPart(head, new THREE.ConeGeometry(0.08, 0.22, 5), skinGreen, [0, 0.02, 0.34], [Math.PI * 0.5, 0, 0]);
   addPart(head, new THREE.BoxGeometry(0.09, 0.07, 0.06), eyeGlow, [-0.12, 0.12, 0.28]);
+  /* ART_POLISH_APPLIED */
   addPart(head, new THREE.BoxGeometry(0.09, 0.07, 0.06), eyeGlow, [0.12, 0.12, 0.28]);
+  // Fierce brow ridge, jagged tusks & spiked shoulder pauldron
+  const boneMat = mats.flatMat('#d8cfb8', 0.85, 0.05);
+  const angryRed = mats.glowMat('#ff4a38', 1.9);
+  addPart(head, new THREE.BoxGeometry(0.34, 0.06, 0.1), skinGreen, [0, 0.2, 0.28], [0.22, 0, 0]);
+  addPart(head, new THREE.ConeGeometry(0.04, 0.14, 4), boneMat, [-0.1, -0.06, 0.3], [0, 0, 0.15]);
+  addPart(head, new THREE.ConeGeometry(0.04, 0.14, 4), boneMat, [0.1, -0.06, 0.3], [0, 0, -0.15]);
+  addPart(body, new THREE.ConeGeometry(0.08, 0.32, 4), iron, [-0.38, 1.24, 0.02], [0, 0, 0.5]);
+  addPart(body, new THREE.ConeGeometry(0.08, 0.32, 4), iron, [0.38, 1.24, 0.02], [0, 0, -0.5]);
+  addPart(head, new THREE.BoxGeometry(0.05, 0.05, 0.07), angryRed, [-0.12, 0.12, 0.3]);
+  addPart(head, new THREE.BoxGeometry(0.05, 0.05, 0.07), angryRed, [0.12, 0.12, 0.3]);
   body.add(head);
 
   // Left Arm
