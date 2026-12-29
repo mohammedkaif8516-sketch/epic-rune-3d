@@ -8,11 +8,11 @@
 // Maximum AI heroes deployed on the battlefield alongside MainWizard.
 // MainWizard does NOT count toward this limit.
 // Supported range: 0 to 16.
-export const MAX_HEROES = 4;
+export const MAX_HEROES = 10;
 
 // Maximum defensive towers built simultaneously across the 24 stone build pads.
 // Supported range: 0 to 24.
-export const MAX_TOWERS = 6;
+export const MAX_TOWERS = 8;
 
 // Hard safety clamps so any user-edited value in the valid range works seamlessly.
 /* TUTORIAL_BOLT_PLACEMENT_APPLIED */
