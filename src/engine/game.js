@@ -16,7 +16,9 @@ import { VfxManager } from '../vfx/vfxManager.js';
 /* PHASE4_APPLIED */
 /* POSSESSION_APPLIED */
 /* TUTORIAL_BOLT_PLACEMENT_APPLIED */
+/* CODEX_LANDSCAPE_APPLIED */
 import { getMaxHeroes, getMaxTowers, getMaxSameHero, getPossessionDuration, POSSESSION_SOUL_TRAVEL_TIME } from '../config.js';
+import { initCodexAndLandscapeLock } from '../ui/codex.js';
 import { Tower } from '../entities/tower.js';
 /* PHASE3_APPLIED */
 import { HEROES, HERO_SYNERGIES, TOWERS, RELICS } from '../data/gameData.js';
@@ -47,6 +49,7 @@ export class Game {
     this.hud.syncSettingsUI(this.saveData.settings);
 
     this.startNewRun();
+    initCodexAndLandscapeLock();
     if (!this.saveData.tutorialDone) {
       setTimeout(() => this.hud.startTutorial(), 450);
     }
