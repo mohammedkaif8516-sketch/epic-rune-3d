@@ -51,6 +51,8 @@ export class Game {
     this.startNewRun();
     initCodexAndLandscapeLock();
     if (!this.saveData.tutorialDone) {
+      this.spawnQueue = [];
+      this.waitingForWave = true;
       setTimeout(() => this.hud.startTutorial(), 450);
     }
     this._lastFrame = performance.now();
