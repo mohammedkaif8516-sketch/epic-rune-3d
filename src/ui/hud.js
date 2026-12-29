@@ -60,7 +60,11 @@ export class HudController {
     this.el.inspName = document.getElementById('insp-name');
     this.el.inspLvl = document.getElementById('insp-lvl');
     /* POSSESSION_APPLIED */
+    /* SYNERGY_TOAST_REPOSITION_APPLIED */
     this.el.btnHeroPossess = document.getElementById('btn-hero-possess');
+    this.el.btnHeroReposition = document.getElementById('btn-hero-reposition');
+    this.el.combatToast = document.getElementById('combat-toast');
+    this._toastTimer = null;
     this.el.possessionBanner = document.getElementById('possession-banner');
     this.el.possessHeroName = document.getElementById('possess-hero-name');
     /* POSSESSION_POLISH_APPLIED */
@@ -227,6 +231,9 @@ export class HudController {
     });
     if (this.el.btnHeroPossess) {
       this.el.btnHeroPossess.addEventListener('click', () => this.handlers.onPossessSelectedHero());
+    }
+    if (this.el.btnHeroReposition) {
+      this.el.btnHeroReposition.addEventListener('click', () => this.handlers.onRepositionSelectedHero());
     }
     if (this.el.btnEndPossession) {
       this.el.btnEndPossession.addEventListener('click', () => this.handlers.onEndPossession());
@@ -461,7 +468,33 @@ export class HudController {
     if (nextBtn) nextBtn.addEventListener('click', () => this.showTutorialStep(this.tutStep + 1));
   }
 
-  renderPlacementBanner(heroKey) {
+  showCombatToast(text, isSynergy = false) {
+    if (!this.el.combatToast) return;
+    this.el.combatToast.textContent = text;
+    this.el.combatToast.classList.toggle('synergy', Boolean(isSynergy));
+    this.el.combatToast.classList.remove('hidden');
+    if (this._toastTimer) clearTimeout(this._toastTimer);
+    this._toastTimer = setTimeout(() => {
+      if (this.el.combatToast) this.el.combatToast.classList.add('hidden');
+    }, 2400);
+  }
+
+  renderPlacementBanner(heroKey, customText = null) {
+    if (!this.el.placementBanner) return;
+    if (!heroKey && !customText) {
+      this.el.placementBanner.classList.add('hidden');
+      return;
+    }
+    if (customText) {
+      this.el.placementText.textContent = customText;
+    } else {
+      const hd = HEROES[heroKey];
+      this.el.placementText.textContent = `Click / Tap anywhere on the map to place ${hd ? hd.icon + ' ' + hd.name : 'Hero'}`;
+    }
+    this.el.placementBanner.classList.remove('hidden');
+  }
+
+  _unusedRenderPlacementBanner(heroKey) {
     if (!this.el.placementBanner) return;
     if (!heroKey) {
       this.el.placementBanner.classList.add('hidden');

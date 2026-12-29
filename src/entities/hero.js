@@ -198,6 +198,9 @@ export class Hero {
 
     this.abilityCds[slotIdx] = ab.cd;
     this.rig.castTimer = 0.38;
+    if (gameApi.showCombatToast) {
+      gameApi.showCombatToast(`👻 ${this.data.name} cast ${ab.icon} ${ab.name}!`, false);
+    }
     const dmg = this.damage * (ab.dmgMult || 1.6) * this.synergyBuff.dmgMult;
     const forward = new THREE.Vector3(Math.sin(this.facingAngle), 0, Math.cos(this.facingAngle));
     const center = this.position.clone().addScaledVector(forward, ab.kind === 'cone' ? 3.2 : 0);
@@ -479,9 +482,18 @@ export class Hero {
   _castSpecial(target, heroes, enemies, vfx, gameApi) {
     this.specialCooldown = 8.0;
     this.rig.castTimer = 0.38;
+    if (gameApi.showCombatToast && (!this.synergyBuff || !this.synergyBuff.names || this.synergyBuff.names.length === 0)) {
+      gameApi.showCombatToast(`${this.data.icon} ${this.data.name} cast ${this.data.specialName || 'Special Ability'}!`, false);
+    }
     // Synergy Overdrive: if paired with an active synergy, unleash a combined overdrive blast!
+    /* SYNERGY_TOAST_REPOSITION_APPLIED */
     if (this.synergyBuff && this.synergyBuff.names && this.synergyBuff.names.length > 0) {
       const ovName = this.synergyBuff.names[0];
+      const partner = heroes.find((h) => h !== this && !h.isStone && h.position.distanceTo(this.position) <= 13);
+      const pairLabel = partner ? `${this.data.name} + ${partner.data.name}` : this.data.name;
+      if (gameApi.showCombatToast) {
+        gameApi.showCombatToast(`✦ ${pairLabel} Synergy cast Overdrive: ${ovName}!`, true);
+      }
       /* THRILL_POLISH_APPLIED */
       const sigCol = this.data.rangeColour || '#ffe47a';
       vfx.spawnRingWave(target.position, 7.6, '#ffe47a', 0.58);

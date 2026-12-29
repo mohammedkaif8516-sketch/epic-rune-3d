@@ -108,7 +108,9 @@
       <div class="insp-hint">⏱️ Time 20% — Tap ground to Move or tap an enemy to Focus</div>
       <div class="insp-actions">
         <!-- POSSESSION_APPLIED -->
+        <!-- SYNERGY_TOAST_REPOSITION_APPLIED -->
         <button id="btn-hero-possess" class="btn-gold small-btn" type="button" title="Send MainWizard's soul into this hero">👻 Possess</button>
+        <button id="btn-hero-reposition" class="order-btn" type="button" title="Click anywhere on the map to reposition this hero">📍 Move</button>
         <button id="btn-hero-upgrade" class="btn-gold small-btn" type="button">Upgrade</button>
         <button id="btn-hero-auto" class="order-btn" type="button">Auto-Spec: ON</button>
         <button id="btn-hero-dismiss" class="btn-danger small-btn" type="button">Dismiss</button>
@@ -176,6 +178,9 @@
     <button id="mobile-attack-btn" class="mobile-fire-btn" type="button" aria-label="Cast Wand Bolt">✨</button>
 
     <!-- TUTORIAL_BOLT_PLACEMENT_APPLIED -->
+    <!-- Short Hero & Synergy Ability Popup Toast -->
+    <div id="combat-toast" class="combat-toast hidden" aria-live="polite"></div>
+
     <!-- Hero Placement Mode Banner -->
     <div id="placement-banner" class="placement-banner hidden">
       <span id="placement-text">Tap/Click anywhere on the map to place Hero</span>

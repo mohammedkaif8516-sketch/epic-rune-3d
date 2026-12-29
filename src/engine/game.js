@@ -140,7 +140,9 @@ export class Game {
     this.obeliskTethers = [];
     this.hitStopTimer = 0;
     /* POSSESSION_POLISH_APPLIED */
+    /* SYNERGY_TOAST_REPOSITION_APPLIED */
     this.pendingHeroKey = null;
+    this.repositioningHero = null;
     this.placementPreview = null;
     this.possession = {
       mode: 'idle',
@@ -220,6 +222,7 @@ export class Game {
       },
       onDismissSelectedHero: () => this._dismissSelectedHero(),
       onPossessSelectedHero: () => this._startPossession(this.selectedHero),
+      onRepositionSelectedHero: () => this._startHeroReposition(this.selectedHero),
       onEndPossession: () => this._endPossession(),
       onCancelPlacement: () => this._cancelHeroPlacement(),
       onTutorialDone: () => {
@@ -474,6 +477,7 @@ export class Game {
   _gameApi() {
     return {
       hasMouseAim: this.input.hasMouseAim,
+      showCombatToast: (text, isSynergy = false) => this.hud.showCombatToast(text, isSynergy),
       damageEnemy: (enemy, dmg, color, element = null) => {
         const wasDead = enemy.dead;
         const inferredEl = element || (color === '#8fd8ff' ? 'frost' : (color === '#ff9438' ? 'fire' : null));
@@ -592,8 +596,26 @@ export class Game {
     this.placementPreview.position.set(x, 0.2, z);
   }
 
+  _startHeroReposition(hero) {
+    if (!hero || hero.isStone) return;
+    this._cancelHeroPlacement();
+    this.repositioningHero = hero;
+    this.input.placementMode = true;
+    this.hud.renderPlacementBanner(null, `Click / Tap anywhere to reposition ${hero.data.icon} ${hero.data.name}`);
+
+    const preview = new THREE.Mesh(
+      new THREE.RingGeometry(0.8, 1.35, 24),
+      new THREE.MeshBasicMaterial({ color: '#7ce8ff', side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
+    );
+    preview.rotation.x = -Math.PI / 2;
+    preview.position.copy(hero.position).setY(0.18);
+    this.scene.add(preview);
+    this.placementPreview = preview;
+  }
+
   _cancelHeroPlacement() {
     this.pendingHeroKey = null;
+    this.repositioningHero = null;
     this.input.placementMode = false;
     if (this.placementPreview) {
       this.scene.remove(this.placementPreview);
@@ -605,6 +627,21 @@ export class Game {
   }
 
   _handleWorldClick(worldPt) {
+    // 1. Repositioning an existing hero anywhere on the map (unlimited!)
+    if (this.repositioningHero) {
+      const h = this.repositioningHero;
+      const x = THREE.MathUtils.clamp(worldPt.x, -54, 54);
+      const z = THREE.MathUtils.clamp(worldPt.z, -36, 36);
+      h.position.set(x, 0, z);
+      h.holdAnchor.set(x, 0, z);
+      h.rig.root.position.set(x, 0, z);
+      this.vfx.spawnRingWave(h.position, 3.2, '#7ce8ff', 0.4);
+      sfx.blink?.();
+      this._cancelHeroPlacement();
+      return true;
+    }
+
+    // 2. Placing a newly summoned hero
     if (this.pendingHeroKey) {
       const key = this.pendingHeroKey;
       const hd = HEROES[key];
@@ -629,6 +666,14 @@ export class Game {
       this._cancelHeroPlacement();
       this.hud.renderHeroesUI(this.heroes, this.selectedHero, this.squadOrder, this.resources);
       return true;
+    }
+    // 3. Clicking/tapping directly on a deployed hero selects them (shows Possess / Move / Upgrade)
+    for (let i = 0; i < this.heroes.length; i++) {
+      const h = this.heroes[i];
+      if (Math.hypot(h.position.x - worldPt.x, h.position.z - worldPt.z) <= 2.4) {
+        this._selectHero(i);
+        return true;
+      }
     }
     return this._handlePadClick(worldPt);
   }
