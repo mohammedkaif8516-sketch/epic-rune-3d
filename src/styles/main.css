@@ -1017,7 +1017,6 @@ body.possessing-ending #possess-progress-fill {
 }
 .tut-highlight {
   animation: tutPulseHighlight 1.15s ease-in-out infinite !important;
-  position: relative;
   z-index: 32 !important;
 }
 

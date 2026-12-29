@@ -1,4 +1,6 @@
+/* HP_BARS_APPLIED */
 import * as THREE from 'three';
+import { createOverheadHpBar, syncOverheadHpBar } from '../vfx/hpBar.js';
 import { WORLD_CONFIG } from '../config.js';
 /* POSSESSION_APPLIED */
 import { HEROES, UPGRADES, MAIN_WIZARD_DATA, HERO_ABILITIES } from '../data/gameData.js';
@@ -42,6 +44,13 @@ export class Hero {
     this.facingAngle = 0;
     this.abilities = HERO_ABILITIES[heroKey] || HERO_ABILITIES.villager;
     this.abilityCds = [0, 0, 0, 0];
+    this.hpBar = createOverheadHpBar({
+      width: 1.7,
+      height: 0.2,
+      yOffset: 2.65,
+      fillColor: '#4de068'
+    });
+    this.rig.root.add(this.hpBar.group);
 
     this._recalcStats(true);
     this._syncVisualMilestones();
@@ -125,6 +134,15 @@ export class Hero {
     if (this.isStone || this.hp >= this.maxHp) return;
     this.hp = Math.min(this.maxHp, this.hp + amount);
     if (vfx) vfx.spawnDamageNumber(this.position, `+${Math.round(amount)}`, '#8ef596');
+  }
+
+  syncHpBar(camera) {
+    const ratio = this.maxHp > 0 ? this.hp / this.maxHp : 0;
+    const col = this.isStone ? '#b8a890' : (this.possessed ? '#7ce8ff' : (ratio < 0.35 ? '#ffb042' : '#4de068'));
+    syncOverheadHpBar(this.hpBar, camera, this.isStone ? this.maxHp : this.hp, this.maxHp, {
+      visible: true,
+      color: col
+    });
   }
 
   updatePossessed(dt, input, heroes, enemies, vfx, gameApi) {

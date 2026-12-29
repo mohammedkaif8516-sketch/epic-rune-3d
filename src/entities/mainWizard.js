@@ -1,4 +1,6 @@
+/* HP_BARS_APPLIED */
 import * as THREE from 'three';
+import { createOverheadHpBar, syncOverheadHpBar } from '../vfx/hpBar.js';
 import { WORLD_CONFIG } from '../config.js';
 import { MAIN_WIZARD_DATA } from '../data/gameData.js';
 import { buildMainWizardModel } from '../art/models/mainWizardModel.js';
@@ -49,6 +51,13 @@ export class MainWizard {
     this.momentumTier = 0;
     this.rescueTarget = null;
     this.rescueProgress = 0;
+    this.hpBar = createOverheadHpBar({
+      width: 1.9,
+      height: 0.22,
+      yOffset: 2.95,
+      fillColor: '#56e88a'
+    });
+    this.rig.root.add(this.hpBar.group);
 
     this.cooldowns = {
       blink: 0,
@@ -134,6 +143,15 @@ export class MainWizard {
       MAIN_WIZARD_DATA.abilities.dragonstorm.chargeRequired,
       this.ultCharge + amount * this.stormChargeMult
     );
+  }
+
+  syncHpBar(camera) {
+    const ratio = this.maxHp > 0 ? this.hp / this.maxHp : 0;
+    const col = ratio < 0.35 ? '#ff7a42' : '#56e88a';
+    syncOverheadHpBar(this.hpBar, camera, this.hp, this.maxHp, {
+      visible: !this.dead,
+      color: col
+    });
   }
 
   takeDamage(amount, vfx) {

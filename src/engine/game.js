@@ -1398,7 +1398,11 @@ export class Game {
         }
       }
 
-      this._updateCamera(dt);
+      /* HP_BARS_APPLIED */
+    this._updateCamera(dt);
+    if (this.wizard && this.wizard.syncHpBar) this.wizard.syncHpBar(this.camera);
+    for (const h of this.heroes) { if (h.syncHpBar) h.syncHpBar(this.camera); }
+    for (const e of this.enemies) { if (e.syncHpBar) e.syncHpBar(this.camera); }
 
       const wave = this._getWaveDef(this.waveIndex);
       const remainingFoes = this.enemies.filter((e) => !e.dead).length + this.spawnQueue.length;

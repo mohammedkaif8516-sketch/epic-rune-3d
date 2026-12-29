@@ -1,4 +1,6 @@
+/* HP_BARS_APPLIED */
 import * as THREE from 'three';
+import { createOverheadHpBar, syncOverheadHpBar } from '../vfx/hpBar.js';
 import { WORLD_CONFIG } from '../config.js';
 import { ENEMIES, LANES } from '../data/gameData.js';
 /* PHASE5_APPLIED */
@@ -59,6 +61,15 @@ export class Enemy {
     this.phase = 1;
     this.telegraphTimer = 0;
     this.telegraphCenter = null;
+    this.maxRuneShield = this.runeShield || 1;
+    this.hpBar = createOverheadHpBar({
+      width: this.isBoss ? 3.0 : 1.55,
+      height: this.isBoss ? 0.28 : 0.18,
+      yOffset: this.isBoss ? 4.3 : 2.55,
+      fillColor: this.isBoss ? '#ff385c' : '#ff5555',
+      hasShield: this.isBoss
+    });
+    this.rig.root.add(this.hpBar.group);
     this.attackRange = Math.max(2.1, this.data.stats.range * WORLD_CONFIG.rangeScale);
     this.attackCooldown = 0;
 
@@ -90,6 +101,16 @@ export class Enemy {
   applyBurn(dps, duration) {
     this.burnDps = Math.max(this.burnDps, dps);
     this.burnTimer = Math.max(this.burnTimer, duration);
+  }
+
+  syncHpBar(camera) {
+    const col = this.isTreasureRunner ? '#ffe47a' : (this.isBoss ? '#ff385c' : '#ff5555');
+    syncOverheadHpBar(this.hpBar, camera, this.hp, this.maxHp, {
+      visible: !this.dead,
+      color: col,
+      shield: this.runeShield || 0,
+      maxShield: this.maxRuneShield || 1
+    });
   }
 
   takeDamage(rawAmount, color = '#ffe58a', vfx = null, element = null) {
