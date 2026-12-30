@@ -146,9 +146,21 @@ export class Game {
     this.hitStopTimer = 0;
     /* POSSESSION_POLISH_APPLIED */
     /* SYNERGY_TOAST_REPOSITION_APPLIED */
+    /* TOWER_AGGRO_REGEN_APPLIED */
     this.pendingHeroKey = null;
     this.repositioningHero = null;
     this.placementPreview = null;
+    this.villageOutOfCombatTimer = 0;
+    this._prevVillageHp = null;
+
+    // Expose console helpers (e.g. addGold(500))
+    window.game = this;
+    window.addGold = (amount = 500) => {
+      const n = Number(amount) || 0;
+      this.resources.gold = Math.max(0, (this.resources.gold || 0) + n);
+      console.log(`[Runes & Ramparts] Gold updated: ${this.resources.gold}`);
+      return this.resources.gold;
+    };
     this.possession = {
       mode: 'idle',
       hero: null,
@@ -741,6 +753,85 @@ export class Game {
     this._selectHero(-1);
   }
 
+  _updateTowerAggroAndRegen(dt) {
+    // 1. Sync & regen living towers (> 5s out of combat), remove destroyed towers
+    for (let i = this.towers.length - 1; i >= 0; i--) {
+      const t = this.towers[i];
+      if (t.dead) {
+        if (t.dispose) t.dispose();
+        this.towers.splice(i, 1);
+        continue;
+      }
+      if (t.tickRegen) t.tickRegen(dt);
+      if (t.syncHpBar) t.syncHpBar(this.camera);
+    }
+
+    // 2. Enforce Tower-First Aggro: if ANY tower is alive, ALL ground & air enemies must clear towers first
+    const livingTowers = this.towers.filter((t) => !t.dead && t.hp > 0 && t.pad);
+    if (livingTowers.length > 0) {
+      // Restore village HP if any enemy tried to sneak a hit in the same frame
+      if (this._prevVillageHp !== null && typeof this.villageHp === 'number' && this.villageHp < this._prevVillageHp) {
+        this.villageHp = this._prevVillageHp;
+      }
+
+      for (const e of this.enemies) {
+        if (e.dead || e.isTreasureRunner) continue;
+        // Find nearest living tower
+        let nearest = null;
+        let bestDist = Infinity;
+        for (const t of livingTowers) {
+          const d = Math.hypot(t.pad.position.x - e.position.x, t.pad.position.z - e.position.z);
+          if (d < bestDist) { bestDist = d; nearest = t; }
+        }
+        if (!nearest) continue;
+
+        const tx = nearest.pad.position.x;
+        const tz = nearest.pad.position.z;
+        const dx = tx - e.position.x;
+        const dz = tz - e.position.z;
+        const dist = Math.hypot(dx, dz) || 0.001;
+
+        // Hard-block sneaking past the gate line toward the village
+        if (e.position.x < -26) {
+          e.position.x = -26;
+        }
+
+        if (dist > 2.6) {
+          const spd = (e.speed || 3.2) * dt;
+          e.position.x += (dx / dist) * spd;
+          e.position.z += (dz / dist) * spd;
+          if (e.rig && e.rig.root) {
+            e.rig.root.position.x = e.position.x;
+            e.rig.root.position.z = e.position.z;
+            e.rig.root.rotation.y = Math.atan2(dx, dz);
+          }
+        } else {
+          // Attack the tower
+          e._towerAtkCd = Math.max(0, (e._towerAtkCd || 0) - dt);
+          if (e._towerAtkCd <= 0) {
+            const dmg = e.isBoss ? 28 : (e.damage || 12);
+            nearest.takeDamage(dmg, this.vfx);
+            e._towerAtkCd = 1.1;
+          }
+        }
+      }
+    }
+
+    // 3. Village Out-of-Combat Regen (> 10s without taking damage)
+    if (typeof this.villageHp === 'number') {
+      const maxV = this.maxVillageHp || 20;
+      if (this._prevVillageHp !== null && this.villageHp < this._prevVillageHp - 0.001) {
+        this.villageOutOfCombatTimer = 0;
+      } else {
+        this.villageOutOfCombatTimer += dt;
+        if (this.villageOutOfCombatTimer > 10.0 && this.villageHp > 0 && this.villageHp < maxV) {
+          this.villageHp = Math.min(maxV, this.villageHp + 0.4 * dt);
+        }
+      }
+      this._prevVillageHp = this.villageHp;
+    }
+  }
+
   _handlePadClick(worldPt) {
     let bestPad = null;
     let bestD = 3.2;
@@ -749,6 +840,7 @@ export class Game {
       if (d < bestD) { bestD = d; bestPad = pad; }
     }
     if (!bestPad) return false;
+    this._buildMenuOpenedAt = performance.now();
     this._selectPad(bestPad);
     return true;
   }
@@ -766,6 +858,7 @@ export class Game {
   }
 
   _buildTower(pad, towerKey) {
+    if (performance.now() - (this._buildMenuOpenedAt || 0) < 280) return;
     if (this.towers.length >= getMaxTowers()) return;
     if (this.towers.some((t) => t.pad === pad)) return;
     const td = TOWERS[towerKey];
@@ -1408,6 +1501,7 @@ export class Game {
 
       /* HP_BARS_APPLIED */
     this._updateCamera(dt);
+    this._updateTowerAggroAndRegen(dt);
     if (this.wizard && this.wizard.syncHpBar) this.wizard.syncHpBar(this.camera);
     for (const h of this.heroes) { if (h.syncHpBar) h.syncHpBar(this.camera); }
     for (const e of this.enemies) { if (e.syncHpBar) e.syncHpBar(this.camera); }

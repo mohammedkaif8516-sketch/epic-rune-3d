@@ -43,7 +43,10 @@ export class Hero {
     this.possessed = false;
     this.facingAngle = 0;
     this.abilities = HERO_ABILITIES[heroKey] || HERO_ABILITIES.villager;
+    /* TOWER_AGGRO_REGEN_APPLIED */
     this.abilityCds = [0, 0, 0, 0];
+    this.outOfCombatTimer = 0;
+    this._prevHp = this.hp;
     this.hpBar = createOverheadHpBar({
       width: 1.7,
       height: 0.2,
@@ -289,6 +292,15 @@ export class Hero {
     }
     this.attackCooldown = Math.max(0, this.attackCooldown - dt);
     this.specialCooldown = Math.max(0, this.specialCooldown - dt * this.synergyBuff.cdMult);
+    if (this.hp < (this._prevHp ?? this.hp) - 0.01) {
+      this.outOfCombatTimer = 0;
+    } else {
+      this.outOfCombatTimer += dt;
+      if (!this.isStone && this.outOfCombatTimer > 5.0 && this.hp > 0 && this.hp < this.maxHp) {
+        this.hp = Math.min(this.maxHp, this.hp + this.maxHp * 0.06 * dt);
+      }
+    }
+    this._prevHp = this.hp;
     if (this.hp < this.maxHp && this.synergyBuff.regenMult > 1) {
       this.hp = Math.min(this.maxHp, this.hp + dt * 3.5 * this.synergyBuff.regenMult);
     }

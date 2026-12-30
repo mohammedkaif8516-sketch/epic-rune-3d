@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import { WORLD_CONFIG } from '../config.js';
 import { TOWERS } from '../data/gameData.js';
+/* TOWER_AGGRO_REGEN_APPLIED */
 import { buildTowerModel } from '../art/models/towerModels.js';
+import { createOverheadHpBar, syncOverheadHpBar } from '../vfx/hpBar.js';
 import { sfx } from '../audio/sfx.js';
 
 export class Tower {
@@ -16,6 +18,49 @@ export class Tower {
     this.investedGold = this.data.cost.gold;
 
     this.model = buildTowerModel(towerKey, mats);
+    this.maxHp = towerKey === 'brazier' ? 320 : (towerKey === 'spire' ? 280 : 360);
+    this.hp = this.maxHp;
+    this.dead = false;
+    this.outOfCombatTimer = 0;
+    this.hpBar = createOverheadHpBar({
+      width: 1.8,
+      height: 0.2,
+      yOffset: 4.1,
+      fillColor: '#4da6ff'
+    });
+    this.model.add(this.hpBar.group);
+
+    this.takeDamage = (amount, vfx = null) => {
+      if (this.dead) return;
+      this.hp = Math.max(0, this.hp - amount);
+      this.outOfCombatTimer = 0;
+      if (vfx && vfx.spawnBurst && this.pad) {
+        vfx.spawnBurst(this.pad.position.clone().setY(2.2), '#ff8a5c', 5, 4, 0.25);
+      }
+      if (this.hp <= 0) {
+        this.dead = true;
+        if (vfx && vfx.spawnRingWave && this.pad) {
+          vfx.spawnRingWave(this.pad.position.clone(), 4.0, '#ff5555', 0.45);
+        }
+      }
+    };
+
+    this.tickRegen = (dt) => {
+      if (this.dead) return;
+      this.outOfCombatTimer += dt;
+      if (this.outOfCombatTimer > 5.0 && this.hp < this.maxHp) {
+        this.hp = Math.min(this.maxHp, this.hp + this.maxHp * 0.05 * dt);
+      }
+    };
+
+    this.syncHpBar = (camera) => {
+      const ratio = this.maxHp > 0 ? this.hp / this.maxHp : 0;
+      const col = ratio < 0.35 ? '#ff7a42' : '#4da6ff';
+      syncOverheadHpBar(this.hpBar, camera, this.hp, this.maxHp, {
+        visible: !this.dead,
+        color: col
+      });
+    };
     this.position = pad.position.clone();
     this.model.root.position.copy(this.position);
     this.scene.add(this.model.root);
