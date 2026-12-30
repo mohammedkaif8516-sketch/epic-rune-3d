@@ -28,7 +28,8 @@ export class Tower {
       yOffset: 4.1,
       fillColor: '#4da6ff'
     });
-    this.model.add(this.hpBar.group);
+    const hpParent = this.model?.root || this.model?.group || (typeof this.model?.add === 'function' ? this.model : null);
+    if (hpParent) hpParent.add(this.hpBar.group);
 
     this.takeDamage = (amount, vfx = null) => {
       if (this.dead) return;
