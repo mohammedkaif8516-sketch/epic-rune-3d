@@ -277,7 +277,8 @@ export class MainWizard {
         bestEnemy = e;
       }
     }
-    if (bestEnemy && (!gameApi.hasMouseAim || bestDist < 10)) {
+    /* WIZARD_RANGE_PATCH_APPLIED */
+    if (bestEnemy && (!gameApi.hasMouseAim || bestDist < range)) {
       dir.subVectors(bestEnemy.position, this.position).setY(0).normalize();
       this.facingAngle = Math.atan2(dir.x, dir.z);
     }

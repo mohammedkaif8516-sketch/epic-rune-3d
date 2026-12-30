@@ -52,11 +52,12 @@ export const MAIN_WIZARD_DATA = {
   maxHp: 180,
   moveSpeed: 10.5,
   wandDamage: 24,
-  wandRange: 14.5,
+  /* WIZARD_RANGE_PATCH_APPLIED */
+  wandRange: 28.0,
   wandFireRate: 1.85, // shots per second
   wandProjectileSpeed: 32,
   respawnDelay: 6.0,
-  runeheartRadius: 11.0,
+  runeheartRadius: 16.0,
   runeheartAttackSpeedBonus: 0.22,
   xpCurve: [0, 80, 170, 290, 440, 630, 860, 1140],
   abilities: {
@@ -68,7 +69,7 @@ export const MAIN_WIZARD_DATA = {
     fireBurst: {
       name: 'Fire Burst',
       cooldown: 6.5,
-      radius: 8.5,
+      radius: 12.5,
       damage: 58,
       burnDps: 10,
       burnDuration: 3.5
@@ -84,7 +85,7 @@ export const MAIN_WIZARD_DATA = {
     dragonstorm: {
       name: 'Dragonstorm',
       chargeRequired: 100,
-      radius: 14.5,
+      radius: 20.0,
       duration: 4.0,
       tickDamage: 34,
       tickInterval: 0.45
