@@ -792,19 +792,26 @@ export class Game {
         const dz = tz - e.position.z;
         const dist = Math.hypot(dx, dz) || 0.001;
 
-        // Hard-block sneaking past the gate line toward the village
-        if (e.position.x < -26) {
-          e.position.x = -26;
+        // Reset any competing movement from enemy.update() while towers are alive
+        if (e._aggroPos) {
+          e.position.x = e._aggroPos.x;
+          e.position.z = e._aggroPos.z;
         }
 
-        if (dist > 2.6) {
+        const reach = e.isBoss ? 3.8 : 2.6;
+        const dx2 = tx - e.position.x;
+        const dz2 = tz - e.position.z;
+        const dist2 = Math.hypot(dx2, dz2) || 0.001;
+
+        if (dist2 > reach) {
           const spd = (e.speed || 3.2) * dt;
-          e.position.x += (dx / dist) * spd;
-          e.position.z += (dz / dist) * spd;
+          e.position.x += (dx2 / dist2) * spd;
+          e.position.z += (dz2 / dist2) * spd;
+          if (e.position.x < -26) e.position.x = -26;
           if (e.rig && e.rig.root) {
             e.rig.root.position.x = e.position.x;
             e.rig.root.position.z = e.position.z;
-            e.rig.root.rotation.y = Math.atan2(dx, dz);
+            e.rig.root.rotation.y = Math.atan2(dx2, dz2);
           }
         } else {
           // Attack the tower
@@ -815,6 +822,8 @@ export class Game {
             e._towerAtkCd = 1.1;
           }
         }
+          e._aggroPos = { x: e.position.x, z: e.position.z };
+
       }
     }
 

@@ -571,7 +571,54 @@ export class Hero {
       heroes.forEach((h) => {
         if (!h.isStone && h.position.distanceTo(this.position) <= 10) h.heal(this.level >= 3 ? 46 : 32, vfx);
       });
-    } else if (this.key === 'runesmith' || this.key === 'summoner' || this.key === 'exorcist') {
+    } else if (this.key === 'summoner') {
+      // Spawn a visible 3D Spectral Wolf that lunges at the target and bites nearby enemies
+      const wolf = new THREE.Group();
+      const furMat = new THREE.MeshStandardMaterial({ color: '#9ed8ff', emissive: '#2c6ea8', emissiveIntensity: 0.7 });
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.5, 1.15), furMat);
+      body.position.y = 0.55;
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.4, 0.55), furMat);
+      head.position.set(0, 0.75, 0.65);
+      wolf.add(body, head);
+      wolf.position.copy(this.position);
+      this.scene.add(wolf);
+
+      vfx.spawnRingWave(this.position, 3.2, '#7ce8ff', 0.35);
+      const startPos = this.position.clone();
+      const destPos = target.position.clone();
+      const startT = performance.now();
+      let bit = false;
+
+      const animateWolf = () => {
+        const elapsed = (performance.now() - startT) / 1000;
+        if (elapsed < 0.35) {
+          const p = elapsed / 0.35;
+          wolf.position.lerpVectors(startPos, destPos, p);
+          wolf.position.y = Math.sin(p * Math.PI) * 1.4;
+          wolf.lookAt(destPos.x, wolf.position.y, destPos.z);
+          requestAnimationFrame(animateWolf);
+        } else {
+          if (!bit) {
+            bit = true;
+            vfx.spawnRingWave(destPos, 4.8, '#7ce8ff', 0.4);
+            const biteDmg = (this.data.damage || 18) * (1.8 + this.level * 0.25);
+            enemies.forEach((e) => {
+              if (!e.dead && e.position.distanceTo(destPos) <= 4.8) {
+                e.takeDamage(biteDmg, '#7ce8ff', vfx);
+                e.applySlow(0.35, 2.0);
+              }
+            });
+          }
+          if (elapsed < 1.1) {
+            wolf.scale.setScalar(Math.max(0.01, 1 - (elapsed - 0.35) / 0.75));
+            requestAnimationFrame(animateWolf);
+          } else {
+            this.scene.remove(wolf);
+          }
+        }
+      };
+      requestAnimationFrame(animateWolf);
+    } else if (this.key === 'runesmith' || this.key === 'exorcist') {
       vfx.spawnRingWave(target.position, 5.5, this.data.rangeColour, 0.45);
       enemies.forEach((e) => {
         if (!e.dead && e.position.distanceTo(target.position) <= 5.5) {
