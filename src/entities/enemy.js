@@ -35,7 +35,7 @@ export class Enemy {
     this.hpBarFill.position.z = 0.01;
     this.hpBarGroup.add(this.hpBarBg, this.hpBarFill);
     this.hpBarGroup.position.set(0, 2.25, 0);
-    this.rig.root.add(this.hpBarGroup);
+    this.hpBarGroup.visible = false;
 
     this.maxHp = Math.round(this.data.stats.hp * (scaleMods.hp || 1));
     this.hp = this.maxHp;
@@ -179,9 +179,7 @@ export class Enemy {
 
   /* PHASE2_APPLIED */
   update(dt, enemies, wizard, vfx, gameApi, camera, heroes = []) {
-    if (this.hpBarGroup.visible && camera) {
-      this.hpBarGroup.quaternion.copy(camera.quaternion);
-    }
+    this.hpBarGroup.visible = false;
 
     if (this.dead) {
       this.deathElapsed += dt;

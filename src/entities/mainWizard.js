@@ -51,12 +51,16 @@ export class MainWizard {
     this.momentumTier = 0;
     this.rescueTarget = null;
     this.rescueProgress = 0;
+    this.rig.root.children
+      .filter((c) => c.userData?.isHpBar)
+      .forEach((c) => this.rig.root.remove(c));
     this.hpBar = createOverheadHpBar({
       width: 1.9,
       height: 0.22,
       yOffset: 2.95,
       fillColor: '#56e88a'
     });
+    this.hpBar.group.userData.isHpBar = true;
     this.rig.root.add(this.hpBar.group);
 
     this.cooldowns = {

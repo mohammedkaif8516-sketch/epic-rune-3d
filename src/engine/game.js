@@ -122,6 +122,7 @@ export class Game {
     this.mats = createMaterialLibrary();
     this.diorama = buildDioramaWorld(this.scene, this.mats);
     this.vfx = new VfxManager(this.scene, this.camera, this.floatingLayer);
+    if (this.wizard?.rig?.root) this.scene.remove(this.wizard.rig.root);
     this.wizard = new MainWizard(this.scene, this.mats);
     this.enemies = [];
     this.heroes = [];
