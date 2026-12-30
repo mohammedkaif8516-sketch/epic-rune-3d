@@ -186,7 +186,16 @@ export class HudController {
   }
 
   showLevelUpModal(level, choices) {
-    this.el.lvlUpTitle.textContent = `Reached Level ${level}`;
+    this.el.lvlUpTitle.textContent = `Lv ${level} Blessing (auto 5s)`;
+    if (this._lvlUpAutoTimer) clearTimeout(this._lvlUpAutoTimer);
+    this._lvlUpAutoTimer = setTimeout(() => {
+      const container = this.el.lvlUpTitle?.closest('.modal-card') || this.el.lvlUpTitle?.parentElement;
+      const firstBtn = container?.querySelector('button');
+      if (firstBtn && !container.closest('.hidden')) {
+        firstBtn.click();
+      }
+      this._lvlUpAutoTimer = null;
+    }, 5000);
     this.el.lvlUpChoices.innerHTML = '';
     choices.forEach((choice) => {
       const btn = document.createElement('button');

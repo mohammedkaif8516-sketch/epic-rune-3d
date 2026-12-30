@@ -534,7 +534,7 @@ export class Game {
     }
     this.wizard.addUltCharge(9);
     this.wizard.addXp(enemy.data.rewards.xp || 24, (newLevel, choices) => {
-      this.paused = true;
+      // this.paused = true;
       this.input.setEnabled(false);
       this.hud.showLevelUpModal(newLevel, choices);
     });

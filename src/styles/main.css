@@ -1346,6 +1346,40 @@ body.possessing-ending #possess-progress-fill {
   }
 }
 
+/* Small non-blocking corner Level-Up popup */
+.modal-backdrop:has(#lvlup-title),
+.modal-overlay:has(#lvlup-title),
+div:has(> .modal-card #lvlup-title) {
+  background: transparent !important;
+  backdrop-filter: none !important;
+  pointer-events: none !important;
+  align-items: flex-start !important;
+  justify-content: flex-end !important;
+  padding: 56px 56px 0 0 !important;
+}
+.modal-card:has(#lvlup-title),
+div:has(> #lvlup-title) {
+  pointer-events: auto !important;
+  width: 230px !important;
+  max-width: 230px !important;
+  padding: 8px 10px !important;
+  border-radius: 10px !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55) !important;
+}
+#lvlup-title {
+  font-size: 13px !important;
+  margin: 0 0 2px !important;
+}
+div:has(> #lvlup-title) .modal-sub {
+  font-size: 10px !important;
+  margin: 0 0 6px !important;
+}
+div:has(> #lvlup-title) button {
+  padding: 5px 7px !important;
+  font-size: 10.5px !important;
+  text-align: left !important;
+}
+
 .hidden { display: none !important; }
 
 /* Responsive Mobile Layout */
