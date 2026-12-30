@@ -155,7 +155,18 @@ export class Game {
     this._prevVillageHp = null;
 
     // Expose console helpers (e.g. addGold(500))
+    /* RUN_AUTOSAVE_APPLIED */
     window.game = this;
+    this._autoSaveTimer = 0;
+    window.clearSave = () => {
+      localStorage.removeItem('rr3d_active_run_v1');
+      console.log('[Runes & Ramparts] Active run save cleared. Reload for a fresh Wave 1.');
+    };
+    window.addEventListener('beforeunload', () => this._saveRunState());
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') this._saveRunState();
+    });
+    setTimeout(() => this._restoreRunState(), 80);
     window.addGold = (amount = 500) => {
       const n = Number(amount) || 0;
       this.resources.gold = Math.max(0, (this.resources.gold || 0) + n);
@@ -842,6 +853,132 @@ export class Game {
     }
   }
 
+  _tickAutoSave(dt) {
+    if (this.gameOver) {
+      localStorage.removeItem('rr3d_active_run_v1');
+      return;
+    }
+    this._autoSaveTimer = (this._autoSaveTimer || 0) + dt;
+    if (this._autoSaveTimer >= 3.0) {
+      this._autoSaveTimer = 0;
+      this._saveRunState();
+    }
+  }
+
+  _saveRunState() {
+    if (this.gameOver) return;
+    try {
+      const pads = this.diorama?.padMeshes || [];
+      const data = {
+        v: 1,
+        waveIndex: this.waveIndex || 0,
+        resources: { ...(this.resources || {}) },
+        villageHp: this.villageHp,
+        wizard: this.wizard ? {
+          x: this.wizard.position.x,
+          z: this.wizard.position.z,
+          hp: this.wizard.hp,
+          maxHp: this.wizard.maxHp,
+          level: this.wizard.level || 1,
+          xp: this.wizard.xp || 0
+        } : null,
+        towers: (this.towers || [])
+          .filter((t) => !t.dead && t.pad)
+          .map((t) => ({
+            padIndex: pads.indexOf(t.pad),
+            key: t.towerKey || t.key || t.type,
+            level: t.level || 1,
+            hp: t.hp
+          }))
+          .filter((t) => t.padIndex >= 0 && t.key),
+        heroes: (this.heroes || []).map((h) => ({
+          key: h.key,
+          x: h.position.x,
+          z: h.position.z,
+          level: h.level || 1,
+          hp: h.hp
+        }))
+      };
+      localStorage.setItem('rr3d_active_run_v1', JSON.stringify(data));
+    } catch (err) {
+      console.warn('[AutoSave] Failed to save:', err);
+    }
+  }
+
+  _restoreRunState() {
+    try {
+      const raw = localStorage.getItem('rr3d_active_run_v1');
+      if (!raw) return;
+      const data = JSON.parse(raw);
+      if (!data || data.v !== 1) return;
+
+      // Restore resources & village HP
+      if (data.resources && this.resources) {
+        Object.assign(this.resources, data.resources);
+      }
+      if (typeof data.villageHp === 'number') {
+        this.villageHp = data.villageHp;
+      }
+
+      // Restore MainWizard
+      if (data.wizard && this.wizard) {
+        this.wizard.position.x = data.wizard.x;
+        this.wizard.position.z = data.wizard.z;
+        if (this.wizard.rig?.root) {
+          this.wizard.rig.root.position.x = data.wizard.x;
+          this.wizard.rig.root.position.z = data.wizard.z;
+        }
+        if (typeof data.wizard.maxHp === 'number') this.wizard.maxHp = data.wizard.maxHp;
+        if (typeof data.wizard.hp === 'number') this.wizard.hp = Math.min(this.wizard.maxHp, data.wizard.hp);
+        if (typeof data.wizard.level === 'number') this.wizard.level = data.wizard.level;
+        if (typeof data.wizard.xp === 'number') this.wizard.xp = data.wizard.xp;
+      }
+
+      // Restore Towers
+      const pads = this.diorama?.padMeshes || [];
+      if (Array.isArray(data.towers) && pads.length > 0) {
+        for (const tData of data.towers) {
+          const pad = pads[tData.padIndex];
+          if (!pad || this.towers.some((t) => t.pad === pad)) continue;
+          const tower = new Tower(this.scene, this.mats, tData.key, pad);
+          if (tData.level > 1 && typeof tower.upgrade === 'function') {
+            for (let lv = 1; lv < tData.level; lv++) tower.upgrade();
+          }
+          if (typeof tData.hp === 'number') tower.hp = Math.min(tower.maxHp, tData.hp);
+          this.towers.push(tower);
+        }
+      }
+
+      // Restore Heroes
+      if (Array.isArray(data.heroes)) {
+        for (const hData of data.heroes) {
+          try {
+            const hero = new Hero(this.scene, this.mats, hData.key, new THREE.Vector3(hData.x, 0, hData.z));
+            if (hData.level > 1 && typeof hero.upgrade === 'function') {
+              for (let lv = 1; lv < hData.level; lv++) hero.upgrade();
+            }
+            if (typeof hData.hp === 'number') hero.hp = Math.min(hero.maxHp, hData.hp);
+            this.heroes.push(hero);
+          } catch (e) {
+            console.warn('[AutoSave] Hero restore skipped:', hData.key, e);
+          }
+        }
+      }
+
+      // Restore Wave (if past Wave 1)
+      if (typeof data.waveIndex === 'number' && data.waveIndex > 0) {
+        this.waveIndex = data.waveIndex;
+        if (typeof this._startWave === 'function') {
+          this._startWave(data.waveIndex);
+        }
+      }
+
+      console.log(`[Runes & Ramparts] Restored saved run (Wave ${(data.waveIndex || 0) + 1}, ${this.towers.length} towers, ${this.heroes.length} heroes)`);
+    } catch (err) {
+      console.warn('[AutoSave] Failed to restore:', err);
+    }
+  }
+
   _handlePadClick(worldPt) {
     let bestPad = null;
     let bestD = 3.2;
@@ -1512,6 +1649,7 @@ export class Game {
       /* HP_BARS_APPLIED */
     this._updateCamera(dt);
     this._updateTowerAggroAndRegen(dt);
+    this._tickAutoSave(dt);
     if (this.wizard && this.wizard.syncHpBar) this.wizard.syncHpBar(this.camera);
     for (const h of this.heroes) { if (h.syncHpBar) h.syncHpBar(this.camera); }
     for (const e of this.enemies) { if (e.syncHpBar) e.syncHpBar(this.camera); }
