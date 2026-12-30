@@ -630,7 +630,7 @@ export class HudController {
   update(state) {
     // Village HP
     const vPct = Math.max(0, (state.villageHp / state.villageMaxHp) * 100);
-    this.el.villageHpText.textContent = `${state.villageHp} / ${state.villageMaxHp}`;
+    this.el.villageHpText.textContent = `${Math.ceil(state.villageHp)} / ${state.villageMaxHp}`;
     this.el.villageHpFill.style.width = `${vPct}%`;
 
     // Resources
